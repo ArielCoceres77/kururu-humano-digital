@@ -39,4 +39,4 @@ python3 sincronizar.py ../../kururu/fuente
 python3 build.py
 ```
 
-`agente.js` es la voz, `cerebro.js` los datos, `pantalla.js` el vivo y `control.js` el copiloto. La conexión entre pantallas usa PeerJS. Créditos de mapas y fotos: los del [repositorio de Kururú](https://github.com/ArielCoceres77/kururu#readme).
+`agente.js` es la voz, `cerebro.js` los datos, `pantalla.js` el vivo y `control.js` el copiloto. La conexión entre pantallas es directa (PeerJS) y, si la red no la deja pasar, va cifrada por servidores públicos de MQTT (`relevo.js`). Créditos de mapas y fotos: los del [repositorio de Kururú](https://github.com/ArielCoceres77/kururu#readme).

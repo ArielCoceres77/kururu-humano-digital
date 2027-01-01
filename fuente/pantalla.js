@@ -1,5 +1,5 @@
 import{LOC,FSA,COTAS,INF,ST,lvl,noof,fm,norm,reciente,actualizar,estadoDatos,frasesDe,tema,invita,TEMAS,responder,nombre,feo,paraVoz}from'./cerebro.js';
-import{V,habla,croa,calla,audio,boca}from'./agente.js';import{makeWorld}from'./nucleo/world.js';import{Peer}from'peerjs';import qrcode from'qrcode-generator';
+import{V,habla,croa,calla,audio,boca}from'./agente.js';import{makeWorld}from'./nucleo/world.js';import{Peer}from'peerjs';import qrcode from'qrcode-generator';import{abrir}from'./relevo.js';
 const $=q=>document.querySelector(q),espera=ms=>new Promise(r=>setTimeout(r,ms)),lee=(k,d)=>{try{return JSON.parse(localStorage.getItem('khd_'+k))??d}catch(e){return d}},guarda=(k,v)=>{try{localStorage.setItem('khd_'+k,JSON.stringify(v))}catch(e){}};
 let world=null,aire=false,salta=false,ahora=null,auto=false,kt=0,nid=1;const cola=[];
 const AUTO=['resumen','rio','barrios','ciudad','localidades','cuidados'];
@@ -26,16 +26,22 @@ async function toca(it){ahora=it;salta=false;informa();pregunta(it);const t=$('#
   const M=it.textual||s.literal?{tipo:'TEXTUAL',datos:s.txt}:it.q?{tipo:'PREGUNTA',quien:it.user,q:it.q,datos:s.txt}:{tipo:'TEMA',q:it.titulo||'presentación',datos:s.txt};
   await Promise.all([viaja,habla(M,x=>{if(F)F.talk=1;it.dicho=x;subtitula(x,s.src);informa()})]);tsub.forEach(clearTimeout);if(F){F.talk=0;F.amp=null;F.mood=1}sub('');await espera(250)}
  ahora=null;informa();if(!cola.length)await espera(it.q?1200:200);pregunta(null);t.classList.remove('on');if(!cola.length)tar(null)}
-let sigue=0;async function bucle(){for(;;){await espera(120);if(!aire)continue;if(cola.length){await toca(cola.shift());sigue=Date.now()+8000;continue}if(!auto||Date.now()<sigue)continue;await ponTema(AUTO[kt++%AUTO.length]);if(!cola.length)sigue=Date.now()+1500}}
-async function ponTema(id){const t=TEMAS.find(x=>x.id===id);if(!t)return;try{const S=await tema(id);if(S.length)cola.push({id:nid++,titulo:/presenta|despedida/.test(id)?'':t.n,segs:S.slice(0,2)})}catch(e){console.error(e)}informa()}
+let sigue=0;async function bucle(){for(;;){await espera(120);if(!aire)continue;if(cola.length){await toca(cola.shift());sigue=Date.now()+8000;continue}if(!auto||Date.now()<sigue)continue;await ponTema(AUTO[kt++%AUTO.length],1);if(!cola.length)sigue=Date.now()+1500}}
+async function ponTema(id,delAuto){const t=TEMAS.find(x=>x.id===id);if(!t)return;try{const S=await tema(id);if(S.length&&!(delAuto&&(!auto||cola.length)))cola.push({id:nid++,titulo:/presenta|despedida/.test(id)?'':t.n,segs:S.slice(0,2)})}catch(e){console.error(e)}informa()}
 // ---------- control remoto, igual que en el acto ----------
 let cod=lee('cod','');if(!/^[a-z0-9]{6}$/.test(cod)){const A='abcdefghjkmnpqrstuvwxyz23456789';cod=[...crypto.getRandomValues(new Uint8Array(6))].map(x=>A[x%A.length]).join('');guarda('cod',cod)}
 const loc=new URLSearchParams(location.search).get('peer'),OP=loc&&/^\d+$/.test(loc)?{host:'localhost',port:+loc,path:'/',debug:0}:{debug:0},urlC=new URL('control.html',location.href.split(/[?#]/)[0]).href;
 {const q=qrcode(0,'M');q.addData(urlC+'#'+cod);q.make();$('#qr').innerHTML=q.createSvgTag({cellSize:6,margin:2,scalable:true});pon($('#cod'),cod.toUpperCase());pon($('#urlc'),urlC.replace('https://',''))}
 let peer,conns=[];const red=t=>pon($('#red'),t);
+const suma=c=>{if(!conns.includes(c))conns.push(c);red('✓ Control conectado');document.body.classList.add('ctl');c.send(JSON.stringify({type:'lugares',L:lugares(),T:TEMAS.map(t=>({id:t.id,n:t.n}))}));informa()};
+const resta=c=>{conns=conns.filter(x=>x!==c);document.body.classList.toggle('ctl',!!conns.length);if(!conns.length)red('El control se desconectó. Vuelve solo.')};
+// segundo camino: el control aparece acá cuando manda algo
+const rl={open:false,send:t=>rl.canal&&rl.canal.enviar({d:t})};
+abrir(cod,'pantalla',m=>{rl.visto=Date.now();let d;try{d=JSON.parse(m.d)}catch(e){return}if(!rl.open||d.c==='hello'){rl.open=true;suma(rl)}if(d.c==='adios'){rl.open=false;return resta(rl)}if(d.c!=='ping')orden(d,rl)}).then(c=>{rl.canal=c}).catch(()=>{});
+setInterval(()=>{if(rl.open&&Date.now()-rl.visto>25000){rl.open=false;resta(rl)}},5000);
 function arranca(){red(navigator.onLine?'Conectando…':'Sin internet');peer=new Peer('kururuhd-'+cod,OP);
  peer.on('open',()=>red(conns.length?'✓ Control conectado':'Listo. Abrí el control y conectalo.'));
- peer.on('connection',c=>{c.on('open',()=>{conns.push(c);red('✓ Control conectado');document.body.classList.add('ctl');c.send(JSON.stringify({type:'lugares',L:lugares(),T:TEMAS.map(t=>({id:t.id,n:t.n}))}));informa()});c.on('data',d=>{try{orden(typeof d==='string'?JSON.parse(d):d,c)}catch(e){console.error(e)}});const f=()=>{conns=conns.filter(x=>x!==c);document.body.classList.toggle('ctl',!!conns.length);if(!conns.length)red('El control se desconectó. Vuelve solo.')};c.on('close',f);c.on('error',f)});
+ peer.on('connection',c=>{c.on('open',()=>suma(c));c.on('data',d=>{try{orden(typeof d==='string'?JSON.parse(d):d,c)}catch(e){console.error(e)}});const f=()=>resta(c);c.on('close',f);c.on('error',f)});
  peer.on('disconnected',()=>setTimeout(()=>{try{peer.destroyed||peer.reconnect()}catch(e){}},2000));
  peer.on('error',e=>{const t=e&&e.type;if(t==='unavailable-id'||t==='network'||t==='server-error'||t==='socket-error'||t==='socket-closed'){red('Reconectando…');try{peer.destroy()}catch(x){}setTimeout(arranca,4000)}})}
 const manda=o=>{const s=JSON.stringify(o);conns.forEach(c=>c.open&&c.send(s))};
