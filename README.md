@@ -48,3 +48,11 @@ El botón **Modo ahorrar** del control apaga el agente de ElevenLabs. Kururú co
 ## Durante el vivo
 
 La ventana de Kururú tiene que quedar a la vista: si otra ventana la tapa, o si en el teléfono se pasa a otra aplicación, el sistema la frena. Al volver se reconecta sola, sigue al aire y cumple la orden pendiente. El control repite cada orden hasta que la pantalla confirma que la recibió, y avisa si no contesta, si quedó tapada o si se quedó sin sonido (se arregla con un toque en la pantalla). Para volver a ver el código: «Salir del aire y mostrar el código», al final del control.
+
+## Mover la cámara
+
+En la pantalla: un dedo gira, dos dedos acercan, alejan y mueven, y un doble toque le mira la cara a Kururú. Con el mouse: arrastrar, rueda y botón derecho. Lo mismo se hace desde el control, en «Cámara». Cuando cambia de lugar, vuelve a la vista normal.
+
+## Adónde van los evacuados
+
+Sale de `ad`, en `inundacion.json` de la app Kururú, con su fuente y su fecha.

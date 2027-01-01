@@ -33,7 +33,11 @@ export const tarjeta=e=>{if(!e)return null;if(e.v==='loc'){const w=W.now&&W.now[
 const S=(txt,src='',esc=null,mood='ok',tar)=>({txt:limpia(txt),src:src.replace(/\s*\([^()]*https?:[^()]*\)/g,'').replace(/https?:\S+/g,'').trim(),esc,mood,tar:tar===undefined?tarjeta(esc):tar});
 const sB=b=>S(`${/^(Avenida|Estaci|Isla|Centro|Circuito|Lote|La Chan)/.test(b.n)?'':'Barrio '}${b.n.replace(/ \(.*/,'')}. ${barTxt(b)} ${cotaDe(b.n)?cotaTxt(cotaDe(b.n)):''}`,b.t?b.s||'':'Informe de Kururú',b.p?{v:'barrio',p:b.p,n:b.n}:{v:'ciudad'},'grave',{k:reciente(b.f)&&b.c==='agua'?'rio2':'mod',t:'Barrio '+b.n.replace(/ \(.*/,''),a:'',b:reciente(b.f)?b.r||'Con información':'Sin noticias recientes',c:b.f?`Último dato: ${fd(b.f)}`:'Ciudad de Formosa'});
 const iLug=n=>{const k=LOC.findIndex(l=>l.n===n);return k>=0?{v:'loc',i:k}:{v:'rio',n:'Paraguay'}};
-const sL=l=>S(reciente(l.f)?`${l.rn||l.n}. ${l.t}${l.ev?' '+l.ev:''} Es información del ${fd(l.f)}: puede haber cambiado.`:`${l.rn||l.n}. ${sinNov(l.f)}`,l.s||'',iLug(l.n),'grave',{k:'rio2',t:l.rn||l.n,a:'',b:reciente(l.f)?l.r||'':'Sin noticias recientes',c:`Último dato: ${fd(l.f)}`});
+// adónde va la gente de cada localidad: se dice siempre con su fecha
+const adon=l=>l.ad?` ${/^(Evacuados|Mojón)/.test(l.n)?'':'Adónde va la gente: '}${l.ad.t} ${l.ad.f!==l.f||!reciente(l.f)?`Ese dato es del ${fd(l.ad.f)}.`:''}`:'';
+const sAd=l=>S(`${l.rn||l.n}. ${l.ad.t} Es información del ${fd(l.ad.f)}: puede haber cambiado.`,l.ad.s,iLug(l.n),'grave',{k:'rio2',t:l.rn||l.n,a:'',b:'Adónde va la gente',c:`Dato del ${fd(l.ad.f)}`});
+const centros=()=>S(INF.centros||'Para saber a qué centro ir, llamá al 911.','Gobierno de Formosa y Algo Está Pasando',{v:'ciudad'},'grave',{k:'rio2',t:'Centros de evacuados',a:'',b:'Llamá al 911',c:'Antes de ir'});
+const sL=l=>S(reciente(l.f)?`${l.rn||l.n}. ${l.t}${l.ev?' '+l.ev:''} Es información del ${fd(l.f)}: puede haber cambiado.${adon(l)}`:`${l.rn||l.n}. ${sinNov(l.f)}${adon(l)}`,l.s||'',iLug(l.n),'grave',{k:'rio2',t:l.rn||l.n,a:'',b:reciente(l.f)?l.r||'':'Sin noticias recientes',c:`Último dato: ${fd(l.f)}`});
 export const AYUDA='Si el agua avanza o corrés peligro, no esperes una respuesta por acá: llamá al 911 o a Defensa Civil, 103. Prefectura es el 106 y emergencia médica, el 107. No cruces agua en movimiento, ni a pie ni en auto.';
 const sA=()=>S(AYUDA,'Defensa Civil',null,'grave',{k:'rio2',t:'Emergencias',a:'911',b:'Defensa Civil 103',c:'Prefectura 106 · Médica 107'});
 const sSt=s=>S(stTxt(s,0,true),`INA y Prefectura, medido el ${fd((noof(s)||{}).t||lvl(s).when)}`,s.id===55?iLug('Clorinda'):{v:'rio',n:'Paraguay'},'grave',tRio(s));
@@ -58,7 +62,9 @@ const sinP=n=>norm(n.replace(/ \(.*/,''));
 function exacto(n){const dice=/ barrio /.test(n);let m=null;for(const[k,L]of[['b',INF.barrios.map(b=>[b.n,b])],['c',COTAS.map(c=>[c[0],c])]])for(const[x,o]of L){const z=sinP(x);if(n.includes(' '+z+' ')&&(dice||z.includes(' '))&&(!m||z.length>m.z.length))m={k,z,o}}return m&&!LOC.some(l=>norm(l.n).includes(m.z)&&n.includes(' '+norm(l.n)+' ')&&norm(l.n)!==m.z)&&(dice||!LOC.some(l=>norm(l.n)===m.z))?m:null}
 export function detecta(q){const n=' '+norm(q)+' ',ex=exacto(n);let p=findPlace(q);if(ex&&p>=0&&!n.includes(' '+norm(LOC[p].n)+' '))p=-1;const fuera=p>=0&&p!==FSA;const D=(tipo,clave,seguro=true)=>({tipo,clave,seguro:seguro&&!feo(q)&&q.length<=220&&!/https?:|www\.|\d{7,}/i.test(q),p});
  if(URG.test(n))return D('ayuda','ayuda');
- const lg=INF.lugares.find(l=>n.includes(' '+norm(l.n)+' ')||l.rn&&n.includes(' '+norm(l.rn)+' '));const suelto=!CLI.test(n)&&!isWeather(q)&&!RIO.test(n);
+ const ng=n.replace(/ herraduras /,' herradura ');const lg=INF.lugares.find(l=>[l.n,l.rn,...(l.k||[])].some(x=>x&&ng.includes(' '+norm(x)+' ')));
+ if(/ (evacuad\w*|evacuan|evacuaron|albergues?|refugi\w*|autoevacu\w*) /.test(n)||/ (adonde|a donde|donde) (\w+ ){0,2}(van|fueron|van yendo|estan yendo|llevan|llevaron|trasladan|se va) /.test(n)){if(lg&&lg.ad)return D('van',lg.n);if(!ex&&!(p>=0&&p!==FSA))return D('centros','centros');if(!ex&&p>=0)return D('inuLoc',LOC[p].n)}
+ if(lg&&/ puerto pilcomayo /.test(n)&&!/ (altura|metros|mide|nivel|marca|cuanto) /.test(n))return D('lugar',lg.n);const suelto=!CLI.test(n)&&!isWeather(q)&&!RIO.test(n);
  if(!fuera){const c=findCalle(q);if(c)return D('calle',c.n);if(ex&&!(lg&&lg.n!=='Formosa')&&(!(CLI.test(n)||RIO.test(n))||/ (barrio|agua|inund\w*) /.test(n)&&!CLI.test(n)))return{...D(ex.k==='b'?'barrio':'cota',ex.o.n||ex.o[0]),o:ex.o};const b=!(lg&&lg.n!=='Formosa')&&findBarrio(q);if(b&&!(CLI.test(n)&&!/ (barrio|agua|inund\w*) /.test(n)))return D('barrio',b.n);if(/ barrio /.test(n)&&!RIO.test(n)&&!CLI.test(n)){const k=findCota(q);return k?D('cota',k[0]):D('barrio?','',false)}if(pideAltos(q))return D('altos',pideAltos(q))}
  if(pideCuenca(q))return D('cuenca','cuenca');if(esBaja(q))return D('baja','baja');
  if(lg&&suelto)return D('lugar',lg.n);
@@ -78,6 +84,8 @@ export async function responder(q,quien=''){await alDia();const d=detecta(q),N=n
   case'cuenca':return R(S(cuencaTxt(),'Meteorología de Paraguay e INA',{v:'rio',n:'Paraguay'},'duda'));
   case'baja':return R(S(bajaTxt(q),bajaSrc(),{v:'rio',n:/parana/.test(norm(q))?'Paraná':'Paraguay'},'duda'));
   case'lugar':return R(sL(INF.lugares.find(l=>l.n===d.clave)));
+  case'van':return R(sAd(INF.lugares.find(l=>l.n===d.clave)));
+  case'centros':return R(centros());
   case'inuLoc':{const w=await A(d.p,'tiempo en '+d.clave);return R({...w,txt:`De ${d.clave} no tengo un reporte de inundación en mi informe. Eso no quiere decir que no haya agua: si ves que avanza, llamá al 103. ${serio(w.txt,true)}`,src:'Informe de Kururú y Open-Meteo'})}
   case'resumen':return R(resumen());
   case'barrio?':return R(S('De ese barrio todavía no tengo un reporte. Eso no quiere decir que esté seco. Si ves que el agua avanza, llamá a Defensa Civil, 103.','',{v:'ciudad'},'duda',null),'No reconocí el barrio. Fijate cómo está escrito, o si es de otra localidad.');
@@ -97,7 +105,8 @@ export const TEMAS=[
  {id:'resumen',n:'Inundación: resumen',d:'Ciudad y localidades más complicadas',g:()=>[resumen()]},
  {id:'rio',n:'Altura del Paraguay',d:'Formosa y Clorinda, con pronóstico',g:()=>[sSt(ST[1]),sSt(ST[0])]},
  {id:'baja',n:'¿Cuándo baja el agua?',d:'Paraguay y Paraná',g:()=>[S(bajaTxt('cuando baja el rio'),bajaSrc(),{v:'rio',n:'Paraguay'},'duda')]},
- {id:'localidades',n:'Localidades con agua',d:'Clorinda, Herradura y otras',g:()=>gira('lug',INF.lugares.filter(l=>reciente(l.f)),2).map(sL)},
+ {id:'localidades',n:'Localidades con agua',d:'Clorinda, Herradura y otras',g:()=>gira('lug',INF.lugares.filter(l=>reciente(l.f)||l.ad),2).map(sL)},
+ {id:'evacuados',n:'Adónde van los evacuados',d:'Localidad por localidad',g:()=>gira('ev',[...INF.lugares.filter(l=>l.ad).map(sAd),centros()],2)},
  {id:'barrios',n:'Barrios con agua',d:'De a dos, va rotando',g:()=>gira('bar',barAgua(),2).map(sB)},
  {id:'accesos',n:'Avenidas y accesos',d:'Cortes informados',g:()=>gira('cal',(INF.calles||[]).filter(c=>reciente(c.f)),2).map(c=>S(`${c.n}. ${calleTxt(c)}`,c.s||'',{v:'ciudad'},'grave',{k:'rio2',t:c.n,a:'',b:c.r||c.e,c:`Dato del ${fd(c.f)}`}))},
  {id:'defensas',n:'Defensas y barreras',d:'Lo último de cada una',g:()=>gira('def',(INF.barreras||[]).filter(b=>b.h&&b.h[0]&&reciente(b.h[0].f)),1).map(b=>S(`Barrera de ${b.n.replace(/ \(.*/,'')}. ${b.h[0].t} ${b.x||''} Es información del ${fd(b.h[0].f)}: puede haber cambiado.`,b.h[0].s||'',b.p?{v:'barrio',p:b.p,n:b.n}:{v:'ciudad'},'grave',{k:'rio2',t:'Barrera '+b.n.replace(/ \(.*/,''),a:'',b:b.e==='duda'?'Con dudas':'Informada',c:`Dato del ${fd(b.h[0].f)}`}))},
