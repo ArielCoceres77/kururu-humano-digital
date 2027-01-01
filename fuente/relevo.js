@@ -2,7 +2,7 @@
 // Pasan por servidores públicos de mensajería (MQTT); sin el código no se pueden leer ni falsificar.
 import mqtt from'mqtt';
 const loc=new URLSearchParams(location.search).get('broker');
-export const BROKERS=loc&&/^ws:\/\/(localhost|127\.0\.0\.1):\d+$/.test(loc)?[loc]:['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
+export const BROKERS=loc&&/^ws:\/\/(localhost|127\.0\.0\.1):\d+$/.test(loc)?[loc]:['wss://mqtt.eclipseprojects.io:443/mqtt','wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
 const AB='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 export const nuevoCodigo=()=>{const a=[];while(a.length<12){const b=crypto.getRandomValues(new Uint8Array(1))[0];if(b<AB.length*8)a.push(AB[b%AB.length])}return a.join('').replace(/(.{4})(?=.)/g,'$1-')};
 export const limpiaCodigo=s=>{const c=String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');return c.length===12&&[...c].every(x=>AB.includes(x))?c.replace(/(.{4})(?=.)/g,'$1-'):''};
