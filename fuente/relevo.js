@@ -15,7 +15,7 @@ export async function abrir(codigo,rol,alRecibir,alEstado){
  const sale=rol==='panel'?'p':'e',entra=rol==='panel'?'e':'p',T=x=>`kururuhd/${sala}/${x}`,vistos=new Set,C=[];let bc=null,vivo=true;
  const llega=async(txt)=>{try{const[a,b]=String(txt).split('.');const d=JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:un64(a),additionalData:te.encode(entra)},key,un64(b))));if(!d.i||vistos.has(d.i)||!vivo)return;vistos.add(d.i);if(vistos.size>800)vistos.delete(vistos.values().next().value);alRecibir(d)}catch(e){}};
  const n=()=>alEstado&&alEstado(C.filter(c=>c.connected).length,C.length);
- try{bc=new BroadcastChannel('kururuhd-'+sala);bc.onmessage=e=>{if(e.data&&e.data.r===entra)llega(e.data.t)}}catch(e){}
+ if(!/[?&]solored/.test(location.search))try{bc=new BroadcastChannel('kururuhd-'+sala);bc.onmessage=e=>{if(e.data&&e.data.r===entra)llega(e.data.t)}}catch(e){}
  for(const u of BROKERS)try{const c=mqtt.connect(u,{clientId:'khd'+uid(),clean:true,keepalive:30,reconnectPeriod:5000,connectTimeout:10000});c.on('connect',()=>{c.subscribe(T(entra),{qos:1});n()});c.on('close',n);c.on('error',()=>{});c.on('message',(t,m)=>llega(td.decode(m)));C.push(c)}catch(e){}
  return{async enviar(o){const i=o.i||uid(),iv=crypto.getRandomValues(new Uint8Array(12)),t=b64(iv)+'.'+b64(new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:te.encode(sale)},key,te.encode(JSON.stringify({...o,i})))));bc&&bc.postMessage({r:sale,t});C.forEach(c=>c.connected&&c.publish(T(sale),t,{qos:1}));return i},
   cerrar(){vivo=false;bc&&bc.close();C.forEach(c=>c.end(true))}}}
