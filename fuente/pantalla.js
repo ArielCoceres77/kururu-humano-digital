@@ -1,7 +1,8 @@
 import{LOC,FSA,COTAS,INF,ST,lvl,noof,fm,norm,reciente,actualizar,estadoDatos,frasesDe,tema,invita,TEMAS,responder,nombre,feo,paraVoz}from'./cerebro.js';
-import{V,habla,croa,calla,audio,boca}from'./agente.js';import{makeWorld}from'./nucleo/world.js';import{Peer}from'peerjs';import qrcode from'qrcode-generator';import{abrir}from'./relevo.js';
+import{V,habla,ahorrar,croa,calla,audio,boca}from'./agente.js';import{makeWorld}from'./nucleo/world.js';import{Peer}from'peerjs';import qrcode from'qrcode-generator';import{abrir}from'./relevo.js';
 const $=q=>document.querySelector(q),espera=ms=>new Promise(r=>setTimeout(r,ms)),lee=(k,d)=>{try{return JSON.parse(localStorage.getItem('khd_'+k))??d}catch(e){return d}},guarda=(k,v)=>{try{localStorage.setItem('khd_'+k,JSON.stringify(v))}catch(e){}};
-let world=null,aire=false,salta=false,ahora=null,auto=false,kt=0,nid=1;const cola=[];
+let world=null,aire=false,salta=false,ahora=null,auto=false,ahorro=!!lee('ahorro',false),kt=0,nid=1;const cola=[];
+ahorrar(ahorro);
 const AUTO=['resumen','rio','barrios','ciudad','localidades','cuidados'];
 // ---------- lo que se ve ----------
 const pon=(e,t)=>{e.textContent=t||''};
@@ -22,9 +23,9 @@ async function ir(e){if(!world||!e)return;const k=e.v+(e.i??e.n??'');if(k===clav
 const trozos=t=>{const o=[];let c='';for(const w of t.split(' ')){if(c&&(c+' '+w).length>78||c.length>44&&/[,:;.!?]$/.test(c)){o.push(c);c=w}else c=c?c+' '+w:w}if(c.length<14&&o.length)o[o.length-1]+=' '+c;else o.push(c);return o};
 let tsub=[];function subtitula(t,src){tsub.forEach(clearTimeout);const L=trozos(t.replace(/\[[^\]]*\]/g,'').trim());let a=0;tsub=L.map(x=>{const id=setTimeout(()=>sub(x,src),a*66);a+=x.length+(/[.!?]$/.test(x)?7:3);return id})}
 async function toca(it){ahora=it;salta=false;informa();pregunta(it);const t=$('#tema');pon(t,it.titulo||'');t.classList.toggle('on',!!it.titulo);const F=world&&world.frog;
- for(const s of it.segs){if(salta)break;tar(s.tar);if(F){F.mood=s.mood==='grave'?.35:s.mood==='duda'?.6:1}const viaja=ir(s.esc);if(!s.esc||clave==='hero'){const ms=croa(s.mood);if(F)F.croak=ms/1000}
+ for(const s of ahorro&&it.app||it.segs){if(salta)break;tar(s.tar);if(F){F.mood=s.mood==='grave'?.35:s.mood==='duda'?.6:1}const viaja=ir(s.esc);if(!s.esc||clave==='hero'){const ms=croa(s.mood);if(F)F.croak=ms/1000}
   const M=it.textual||s.literal?{tipo:'TEXTUAL',datos:s.txt}:it.q?{tipo:'PREGUNTA',quien:it.user,q:it.q,datos:s.txt}:{tipo:'TEMA',q:it.titulo||'presentación',datos:s.txt};
-  await Promise.all([viaja,habla(M,x=>{if(F)F.talk=1;it.dicho=x;subtitula(x,s.src);informa()})]);tsub.forEach(clearTimeout);if(F){F.talk=0;F.amp=null;F.mood=1}sub('');await espera(250)}
+  await Promise.all([viaja,habla(M,(x,f)=>{if(F)F.talk=1;it.dicho=x;subtitula(f||x,s.src);informa()})]);tsub.forEach(clearTimeout);if(F){F.talk=0;F.amp=null;F.mood=1}sub('');await espera(250)}
  ahora=null;informa();if(!cola.length)await espera(it.q?1200:200);pregunta(null);t.classList.remove('on');if(!cola.length)tar(null)}
 let sigue=0;async function bucle(){for(;;){await espera(120);if(!aire)continue;if(cola.length){await toca(cola.shift());sigue=Date.now()+8000;continue}if(!auto||Date.now()<sigue)continue;await ponTema(AUTO[kt++%AUTO.length],1);if(!cola.length)sigue=Date.now()+1500}}
 async function ponTema(id,delAuto){const t=TEMAS.find(x=>x.id===id);if(!t)return;try{const S=await tema(id);if(S.length&&!(delAuto&&(!auto||cola.length)))cola.push({id:nid++,titulo:/presenta|despedida/.test(id)?'':t.n,segs:S.slice(0,2)})}catch(e){console.error(e)}informa()}
@@ -45,7 +46,7 @@ function arranca(){red(navigator.onLine?'Conectando…':'Sin internet');peer=new
  peer.on('disconnected',()=>setTimeout(()=>{try{peer.destroyed||peer.reconnect()}catch(e){}},2000));
  peer.on('error',e=>{const t=e&&e.type;if(t==='unavailable-id'||t==='network'||t==='server-error'||t==='socket-error'||t==='socket-closed'){red('Reconectando…');try{peer.destroy()}catch(x){}setTimeout(arranca,4000)}})}
 const manda=o=>{const s=JSON.stringify(o);conns.forEach(c=>c.open&&c.send(s))};
-function informa(){const d=estadoDatos();manda({type:'state',s:{aire,auto,ahora:ahora&&{user:ahora.user,q:ahora.q,t:ahora.titulo,dicho:ahora.dicho||''},cola:cola.map(c=>({id:c.id,t:(c.user?c.user+': ':'')+(c.q||c.titulo||'Texto tuyo')})),voz:V.estado,datos:`Informe ${d.inf} · Río ${d.rio} m`}})}
+function informa(){const d=estadoDatos();manda({type:'state',s:{aire,auto,ahorro,ahora:ahora&&{user:ahora.user,q:ahora.q,t:ahora.titulo,dicho:ahora.dicho||''},cola:cola.map(c=>({id:c.id,t:(c.user?c.user+': ':'')+(c.q||c.titulo||'Texto tuyo')})),voz:V.estado,datos:`Informe ${d.inf} · Río ${d.rio} m`}})}
 setInterval(informa,3000);
 const corto=n=>n.replace(/ \(.*/,'');
 function lugares(){const B=INF.barrios.map(b=>({n:corto(b.n),e:b.c==='agua'&&b.f?reciente(b.f)?2:1:0})),y=new Set(B.map(b=>norm(b.n)));for(const c of COTAS)if(!y.has(norm(c[0]))){y.add(norm(c[0]));B.push({n:c[0],e:0})}return{b:B.sort((a,b)=>b.e-a.e||a.n.localeCompare(b.n,'es')),l:LOC.map(l=>({n:l.n,e:INF.lugares.some(x=>x.n===l.n&&reciente(x.f))?2:0}))}}
@@ -55,11 +56,12 @@ function parecidos(q){const P=norm(q).split(' ').filter(w=>w.length>3&&!COM.has(
 async function orden(m,c){const avisa=(t,mal)=>c.open&&c.send(JSON.stringify({type:'aviso',t,mal}));
  if(m.c==='hello')informa();
  else if(m.c==='q'){const q=String(m.q||'').trim().slice(0,400),u=nombre(m.u);if(!q)return;const r=await responder(q,'');if(r.aviso&&r.tipo!=='ayuda'&&!m.igual){const P=parecidos(q);if(P.length||r.tipo==='barrio?')return c.send(JSON.stringify({type:'duda',q,u:m.u||'',P}))}
-  const raro=r.tipo==='nada'&&r.aviso,it={id:nid++,user:u,q:feo(q)?'':q,segs:(raro?[{txt:'',src:'',mood:'ok',esc:null,tar:null}]:r.segs).map(s=>({...s,literal:r.tipo==='ayuda'}))};if(r.tipo==='ayuda'){cola.unshift(it);avisa('Parece un pedido de ayuda. Avisale también por privado: 911 o 103.',true)}else{cola.push(it);avisa('Kururú ya la tiene')}
+  const raro=r.tipo==='nada'&&r.aviso,it={id:nid++,user:u,q:feo(q)?'':q,app:raro&&/\b(robot|inteligencia artificial|ia|de verdad|sos real|persona real|humano|quien sos|quien te (hizo|creo))\b/.test(norm(q))?[{...r.segs[0],txt:'Soy Kururú, un personaje hecho con inteligencia artificial. Me creó el profesor Ariel Cóceres, de El Colorado. Preguntame por el río, por el tiempo o por tu barrio.'}]:r.segs,segs:(raro?[{txt:'',src:'',mood:'ok',esc:null,tar:null}]:r.segs).map(s=>({...s,literal:r.tipo==='ayuda'}))};if(r.tipo==='ayuda'){cola.unshift(it);avisa('Parece un pedido de ayuda. Avisale también por privado: 911 o 103.',true)}else{cola.push(it);avisa('Kururú ya la tiene')}
   if(ahora&&!ahora.q&&!ahora.textual){salta=true;calla()}informa()}
  else if(m.c==='txt'){const t=String(m.t||'').trim().slice(0,1500);if(t){cola.push({id:nid++,textual:true,segs:[{txt:t,src:'',mood:'ok',esc:null,tar:null}]});avisa('Kururú ya lo tiene');informa()}}
  else if(m.c==='tema'){await ponTema(m.id);avisa('Va el tema')}
  else if(m.c==='cortar'){salta=true;calla()}else if(m.c==='auto'){auto=!auto;sigue=0;if(!auto&&ahora&&!ahora.q&&!ahora.textual&&!cola.length){salta=true;calla()}informa()}
+ else if(m.c==='ahorro'){ahorro=!!m.v;guarda('ahorro',ahorro);if(ahorro&&ahora){cola.unshift(ahora);salta=true;calla()}ahorrar(ahorro);avisa(ahorro?'Modo ahorrar: habla como la app original':'Volvió el humano digital');informa()}
  else if(m.c==='quitar'){const k=cola.findIndex(x=>x.id===m.id);if(k>=0)cola.splice(k,1);informa()}}
 const refresca=()=>actualizar().then(()=>{if(world&&!ahora&&clave==='hero')world.data(FSA);manda({type:'lugares',L:lugares(),T:TEMAS.map(t=>({id:t.id,n:t.n}))});informa()});setInterval(refresca,6e5);
 // ---------- arranque ----------

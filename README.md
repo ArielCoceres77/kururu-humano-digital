@@ -40,3 +40,7 @@ python3 build.py
 ```
 
 `agente.js` es la voz, `cerebro.js` los datos, `pantalla.js` el vivo y `control.js` el copiloto. La conexión entre pantallas es directa (PeerJS) y, si la red no la deja pasar, va cifrada por servidores públicos de MQTT (`relevo.js`). Créditos de mapas y fotos: los del [repositorio de Kururú](https://github.com/ArielCoceres77/kururu#readme).
+
+## Modo ahorrar
+
+El botón **Modo ahorrar** del control apaga el agente de ElevenLabs. Kururú contesta con las respuestas de la aplicación original y la voz en español del navegador, sin gastar créditos. El botón queda como lo dejaste aunque recargues la pantalla. Para que se escuche, la computadora de la pantalla tiene que tener una voz en español instalada; si no tiene, van solo los subtítulos y el control lo avisa.
