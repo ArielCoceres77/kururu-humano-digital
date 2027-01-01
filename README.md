@@ -1,51 +1,42 @@
 # Kururú humano digital
 
-Kururú en vivo para TikTok. Contesta preguntas sobre el tiempo, los ríos y los barrios de Formosa con los mismos datos de la [app de Kururú](https://arielcoceres77.github.io/kururu/).
+Kururú en vivo para TikTok: un humano digital con cerebro y voz de ElevenLabs, manejado desde otra pantalla en modo copiloto.
 
-- **`index.html`**: el escenario. Es lo que se ve en el vivo.
-- **`panel.html`**: el panel de administración. Se abre en otra computadora o en el celular.
+- **[Pantalla](https://arielcoceres77.github.io/kururu-humano-digital/)**: lo que se ve en el vivo.
+- **[Control](https://arielcoceres77.github.io/kururu-humano-digital/control.html)**: desde el celular u otra computadora.
 
 ## Salir en vivo
 
-1. Abrí `panel.html` y copiá el código de 12 caracteres.
-2. En la computadora que transmite, abrí `index.html` (mejor en Microsoft Edge), poné el código y tocá **Conectar**.
-3. Elegí la voz, probala y tocá **Salir al aire**.
-4. En TikTok LIVE Studio, agregá la ventana del escenario y el audio de la computadora.
-5. Marcá el vivo como contenido generado con IA.
+1. Abrí la pantalla en la computadora que transmite.
+2. Escaneá el QR con el celular, o entrá al control desde otra computadora y poné el código de 6 letras.
+3. Tocá **Salir al aire**. El QR desaparece.
+4. En TikTok, compartí esa ventana con el audio de la computadora.
 
-El código es la llave: quien lo tenga puede manejar a Kururú. No lo muestres en pantalla. Se cambia desde el panel.
+Para volver al QR, tecla **Escape**. No lo muestres durante el vivo: quien tenga el código puede manejar a Kururú.
 
-## Contestar durante el vivo
+## El control
 
-Copiá el comentario, pegalo en el panel y apretá Enter. También podés buscar el barrio o la localidad y contestar con un toque. Antes de mandar, la respuesta se puede corregir.
+- **Que conteste**: pegás la pregunta y Enter. Si copiás «Marta: ¿cómo está mi barrio?», la nombra.
+- **Barrios** y **Localidades**: un toque y contesta.
+- **Cortar**: se calla.
+- **Hablar solo**: va contando temas hasta que llega una pregunta.
+- Los pedidos de ayuda pasan primero y dicen siempre el mismo texto, con el 911 y el 103.
 
-- Si el nombre viene mal escrito, el panel sugiere los parecidos.
-- Si Kururú no reconoce el lugar, el panel avisa y espera que lo confirmes.
-- Los pedidos de ayuda pasan primero en la fila.
+## Cómo funciona
 
-## De dónde salen los datos
+La pantalla busca el dato en las mismas fuentes que la [app de Kururú](https://arielcoceres77.github.io/kururu/) y se lo pasa al agente, que lo cuenta con sus palabras. Antes de que suene, compara los números de la respuesta con los datos: si aparece uno que no estaba, lo frena y dice el texto verificado. Si ElevenLabs no responde o se acaban los créditos, sigue con la voz del navegador.
 
-El informe de inundación (`inundacion.json`) se lee de la app publicada cada 10 minutos: lo que se actualiza ahí, Kururú lo sabe en el vivo. La altura de los ríos sale del INA y el tiempo, de Open-Meteo. Si no tiene un dato, lo dice.
+El agente se conecta solo mientras habla y se desconecta a los 12 segundos, para gastar menos créditos.
 
 No es un servicio de emergencia. Para evacuar: 911 o Defensa Civil, 103.
-
-## Claves
-
-No hay ninguna clave en este repositorio, y no hay que subirlas. Se escriben en el panel o en el escenario y quedan en ese navegador.
-
-## Conexión entre computadoras
-
-Los mensajes van cifrados (AES-GCM) por tres servidores públicos de MQTT: EMQX, HiveMQ y Mosquitto. Con uno que funcione alcanza.
 
 ## Cambiar el programa
 
 ```
 cd fuente
 npm install
-python3 sincronizar.py ../../kururu/fuente   # trae el sapo y el cerebro desde el repo de la app
+python3 sincronizar.py ../../kururu/fuente
 python3 build.py
 ```
 
-Los temas y las respuestas están en `cerebro.js`. Un cambio en el **programa** de la app necesita estos pasos; un cambio en los **datos**, no.
-
-Mapas, fotos satelitales y fuentes: los mismos créditos que el [repositorio de Kururú](https://github.com/ArielCoceres77/kururu#readme).
+`agente.js` es la voz, `cerebro.js` los datos, `pantalla.js` el vivo y `control.js` el copiloto. La conexión entre pantallas usa PeerJS. Créditos de mapas y fotos: los del [repositorio de Kururú](https://github.com/ArielCoceres77/kururu#readme).

@@ -1,0 +1,65 @@
+import{LOC,FSA,COTAS,INF,ST,lvl,noof,fm,norm,reciente,actualizar,estadoDatos,frasesDe,tema,invita,TEMAS,responder,nombre,feo,paraVoz}from'./cerebro.js';
+import{V,habla,croa,calla,audio,boca}from'./agente.js';import{makeWorld}from'./nucleo/world.js';import{Peer}from'peerjs';import qrcode from'qrcode-generator';
+const $=q=>document.querySelector(q),espera=ms=>new Promise(r=>setTimeout(r,ms)),lee=(k,d)=>{try{return JSON.parse(localStorage.getItem('khd_'+k))??d}catch(e){return d}},guarda=(k,v)=>{try{localStorage.setItem('khd_'+k,JSON.stringify(v))}catch(e){}};
+let world=null,aire=false,salta=false,ahora=null,auto=false,kt=0,nid=1;const cola=[];
+const AUTO=['resumen','rio','barrios','ciudad','localidades','cuidados'];
+// ---------- lo que se ve ----------
+const pon=(e,t)=>{e.textContent=t||''};
+function pregunta(it){const b=$('#preg');if(!it||!it.q){b.classList.remove('on');return}pon($('#pn'),it.user||'Desde los comentarios');pon($('#pq'),it.q);$('#pq').className=it.q.length>62?'l':'';b.classList.add('on')}
+function tar(t){const e=$('#tar');if(!t){e.classList.remove('on');return}e.className='on '+t.k;pon($('#ta'),t.t);pon($('#tb'),t.a);pon($('#tc'),t.b);pon($('#td'),t.c)}
+const sub=(t,s)=>{pon($('#st'),t);pon($('#sf'),s?'Fuente: '+s:'');$('#sub').classList.toggle('on',!!t);$('#cta').classList.toggle('on',!t)};
+let ci=0;const CTA=['Comentá tu localidad','Escribí tu barrio','Preguntá por el río','¿Va a llover? Preguntame'];setInterval(()=>{ci=(ci+1)%CTA.length;const e=$('#cta');e.style.opacity=0;setTimeout(()=>{pon(e.firstElementChild,CTA[ci]);e.style.opacity=''},350)},6500);
+setInterval(()=>pon($('#hora'),new Date().toLocaleTimeString('es-AR',{timeZone:'America/Argentina/Cordoba',hour:'2-digit',minute:'2-digit',hour12:false})),1000);
+// ---------- escenas ----------
+const iris=$('#iris');let clave='hero',lugar=FSA;const cierra=async()=>{iris.classList.add('c');await espera(430)},abre=()=>iris.classList.remove('c');
+const centra=(x,y)=>{world.st.vo=[innerWidth*x,innerHeight*y];world.corre(0)};
+const nivel=()=>{const N=noof(ST[1]);return N?N.v:lvl(ST[1]).v};
+async function ir(e){if(!world||!e)return;const k=e.v+(e.i??e.n??'');if(k===clave)return;clave=k;const w=world;
+ try{if(e.v==='loc'||e.v==='rio'){const id=e.v==='loc'?e.i:e.n;croa('salto');await cierra();w.casa();w.st.enRio=e.v==='rio';centra(0,.1);w.mapa(lugar);abre();await espera(350);w.hop(id);await espera(1250);if(e.v==='loc')w.late(id);w.zoom(id);await espera(950);await cierra();w.place(id);w.acerca(.74);w.ctl.enabled=false;centra(.13,.2);if(e.v==='rio'){const g=w.sc.children[w.sc.children.length-1];g.children[g.children.length-1].visible=false}lugar=id;await espera(60);abre();await espera(500)}
+  else if(e.v==='barrio'||e.v==='ciudad'){await cierra();w.casa();const B=e.v==='barrio'&&w;w.st.vo=null;w.corre(0);const c=w.inu(B?{x:.5,z:-1.2,w:9,el:50,az:0}:{x:-3.3,z:3.4,w:4.4,el:22,az:-8,y:2.1},B?'barreras':'');c.foto(null,'hoy');c.sim(null);c.nivel(nivel(),true);c.hoy(`Río: ${fm(nivel())} m`);lugar=FSA;await espera(80);abre();if(B&&w.sitio(...e.p)){c.marca&&c.marca(e.n.replace(/ \(.*/,''),...e.p);w.encuadra(e.p,{t:innerHeight*.27,b:innerHeight*.45,l:0});w.st.vo=[innerWidth*.15,w.st.vo[1]];w.corre(0);w.salta(e.p[0]-.0042,e.p[1]);setTimeout(()=>{if(clave===k)w.frog.g.scale.setScalar(.4)},2600)}else centra(.03,.13);w.ctl.enabled=false;await espera(700)}
+  else{await cierra();w.casa();centra(0,.15);w.go('hero');await espera(500);abre();await espera(900)}}catch(x){console.error(x);abre()}}
+// ---------- hablar ----------
+const trozos=t=>{const o=[];let c='';for(const w of t.split(' ')){if(c&&(c+' '+w).length>78||c.length>44&&/[,:;.!?]$/.test(c)){o.push(c);c=w}else c=c?c+' '+w:w}if(c.length<14&&o.length)o[o.length-1]+=' '+c;else o.push(c);return o};
+let tsub=[];function subtitula(t,src){tsub.forEach(clearTimeout);const L=trozos(t.replace(/\[[^\]]*\]/g,'').trim());let a=0;tsub=L.map(x=>{const id=setTimeout(()=>sub(x,src),a*66);a+=x.length+(/[.!?]$/.test(x)?7:3);return id})}
+async function toca(it){ahora=it;salta=false;informa();pregunta(it);const t=$('#tema');pon(t,it.titulo||'');t.classList.toggle('on',!!it.titulo);const F=world&&world.frog;
+ for(const s of it.segs){if(salta)break;tar(s.tar);if(F){F.mood=s.mood==='grave'?.35:s.mood==='duda'?.6:1}const viaja=ir(s.esc);if(!s.esc||clave==='hero'){const ms=croa(s.mood);if(F)F.croak=ms/1000}
+  const M=it.textual||s.literal?{tipo:'TEXTUAL',datos:s.txt}:it.q?{tipo:'PREGUNTA',quien:it.user,q:it.q,datos:s.txt}:{tipo:'TEMA',q:it.titulo||'presentación',datos:s.txt};
+  await Promise.all([viaja,habla(M,x=>{if(F)F.talk=1;it.dicho=x;subtitula(x,s.src);informa()})]);tsub.forEach(clearTimeout);if(F){F.talk=0;F.amp=null;F.mood=1}sub('');await espera(250)}
+ ahora=null;informa();if(!cola.length)await espera(it.q?1200:200);pregunta(null);t.classList.remove('on');if(!cola.length)tar(null)}
+let sigue=0;async function bucle(){for(;;){await espera(120);if(!aire)continue;if(cola.length){await toca(cola.shift());sigue=Date.now()+8000;continue}if(!auto||Date.now()<sigue)continue;await ponTema(AUTO[kt++%AUTO.length]);if(!cola.length)sigue=Date.now()+1500}}
+async function ponTema(id){const t=TEMAS.find(x=>x.id===id);if(!t)return;try{const S=await tema(id);if(S.length)cola.push({id:nid++,titulo:/presenta|despedida/.test(id)?'':t.n,segs:S.slice(0,2)})}catch(e){console.error(e)}informa()}
+// ---------- control remoto, igual que en el acto ----------
+let cod=lee('cod','');if(!/^[a-z0-9]{6}$/.test(cod)){const A='abcdefghjkmnpqrstuvwxyz23456789';cod=[...crypto.getRandomValues(new Uint8Array(6))].map(x=>A[x%A.length]).join('');guarda('cod',cod)}
+const loc=new URLSearchParams(location.search).get('peer'),OP=loc&&/^\d+$/.test(loc)?{host:'localhost',port:+loc,path:'/',debug:0}:{debug:0},urlC=new URL('control.html',location.href.split(/[?#]/)[0]).href;
+{const q=qrcode(0,'M');q.addData(urlC+'#'+cod);q.make();$('#qr').innerHTML=q.createSvgTag({cellSize:6,margin:2,scalable:true});pon($('#cod'),cod.toUpperCase());pon($('#urlc'),urlC.replace('https://',''))}
+let peer,conns=[];const red=t=>pon($('#red'),t);
+function arranca(){red(navigator.onLine?'Conectando…':'Sin internet');peer=new Peer('kururuhd-'+cod,OP);
+ peer.on('open',()=>red(conns.length?'✓ Control conectado':'Listo. Abrí el control y conectalo.'));
+ peer.on('connection',c=>{c.on('open',()=>{conns.push(c);red('✓ Control conectado');document.body.classList.add('ctl');c.send(JSON.stringify({type:'lugares',L:lugares(),T:TEMAS.map(t=>({id:t.id,n:t.n}))}));informa()});c.on('data',d=>{try{orden(typeof d==='string'?JSON.parse(d):d,c)}catch(e){console.error(e)}});const f=()=>{conns=conns.filter(x=>x!==c);document.body.classList.toggle('ctl',!!conns.length);if(!conns.length)red('El control se desconectó. Vuelve solo.')};c.on('close',f);c.on('error',f)});
+ peer.on('disconnected',()=>setTimeout(()=>{try{peer.destroyed||peer.reconnect()}catch(e){}},2000));
+ peer.on('error',e=>{const t=e&&e.type;if(t==='unavailable-id'||t==='network'||t==='server-error'||t==='socket-error'||t==='socket-closed'){red('Reconectando…');try{peer.destroy()}catch(x){}setTimeout(arranca,4000)}})}
+const manda=o=>{const s=JSON.stringify(o);conns.forEach(c=>c.open&&c.send(s))};
+function informa(){const d=estadoDatos();manda({type:'state',s:{aire,auto,ahora:ahora&&{user:ahora.user,q:ahora.q,t:ahora.titulo,dicho:ahora.dicho||''},cola:cola.map(c=>({id:c.id,t:(c.user?c.user+': ':'')+(c.q||c.titulo||'Texto tuyo')})),voz:V.estado,datos:`Informe ${d.inf} · Río ${d.rio} m`}})}
+setInterval(informa,3000);
+const corto=n=>n.replace(/ \(.*/,'');
+function lugares(){const B=INF.barrios.map(b=>({n:corto(b.n),e:b.c==='agua'&&b.f?reciente(b.f)?2:1:0})),y=new Set(B.map(b=>norm(b.n)));for(const c of COTAS)if(!y.has(norm(c[0]))){y.add(norm(c[0]));B.push({n:c[0],e:0})}return{b:B.sort((a,b)=>b.e-a.e||a.n.localeCompare(b.n,'es')),l:LOC.map(l=>({n:l.n,e:INF.lugares.some(x=>x.n===l.n&&reciente(x.f))?2:0}))}}
+const dist=(a,b)=>{let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let k=1;k<=b.length;k++)c[k]=Math.min(p[k]+1,c[k-1]+1,p[k-1]+(a[i-1]!==b[k-1]));p=c}return p[b.length]};
+const COM=new Set('como esta estan barrio agua aca villa lote santa virgen hola buenas buenos dias noches tardes kururu zona cuando donde hay llueve lluvia llover mismo sapo para tiempo hace'.split(' '));
+function parecidos(q){const P=norm(q).split(' ').filter(w=>w.length>3&&!COM.has(w));if(!P.length)return[];const{b,l}=lugares();return[...b.map(x=>({n:x.n,b:1})),...l].map(x=>{const N=norm(x.n).split(' ').filter(w=>w.length>3&&!COM.has(w));return{x,d:N.length?Math.min(...N.flatMap(n=>P.map(w=>dist(w,n)/Math.max(w.length,n.length)))):1}}).filter(o=>o.d>0&&o.d<=.3).sort((a,b)=>a.d-b.d).slice(0,4).map(o=>({n:o.x.n,b:o.x.b}))}
+async function orden(m,c){const avisa=(t,mal)=>c.open&&c.send(JSON.stringify({type:'aviso',t,mal}));
+ if(m.c==='hello')informa();
+ else if(m.c==='q'){const q=String(m.q||'').trim().slice(0,400),u=nombre(m.u);if(!q)return;const r=await responder(q,'');if(r.aviso&&r.tipo!=='ayuda'&&!m.igual){const P=parecidos(q);if(P.length||r.tipo==='barrio?')return c.send(JSON.stringify({type:'duda',q,u:m.u||'',P}))}
+  const raro=r.tipo==='nada'&&r.aviso,it={id:nid++,user:u,q:feo(q)?'':q,segs:(raro?[{txt:'',src:'',mood:'ok',esc:null,tar:null}]:r.segs).map(s=>({...s,literal:r.tipo==='ayuda'}))};if(r.tipo==='ayuda'){cola.unshift(it);avisa('Parece un pedido de ayuda. Avisale también por privado: 911 o 103.',true)}else{cola.push(it);avisa('Kururú ya la tiene')}
+  if(ahora&&!ahora.q&&!ahora.textual){salta=true;calla()}informa()}
+ else if(m.c==='txt'){const t=String(m.t||'').trim().slice(0,1500);if(t){cola.push({id:nid++,textual:true,segs:[{txt:t,src:'',mood:'ok',esc:null,tar:null}]});avisa('Kururú ya lo tiene');informa()}}
+ else if(m.c==='tema'){await ponTema(m.id);avisa('Va el tema')}
+ else if(m.c==='cortar'){salta=true;calla()}else if(m.c==='auto'){auto=!auto;sigue=0;if(!auto&&ahora&&!ahora.q&&!ahora.textual&&!cola.length){salta=true;calla()}informa()}
+ else if(m.c==='quitar'){const k=cola.findIndex(x=>x.id===m.id);if(k>=0)cola.splice(k,1);informa()}}
+const refresca=()=>actualizar().then(()=>{if(world&&!ahora&&clave==='hero')world.data(FSA);manda({type:'lugares',L:lugares(),T:TEMAS.map(t=>({id:t.id,n:t.n}))});informa()});setInterval(refresca,6e5);
+// ---------- arranque ----------
+const despierta=()=>navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{});
+$('#ir').onclick=()=>{audio();try{speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(' '),{volume:0}))}catch(e){}document.body.classList.add('aire');aire=true;if(top===self&&innerHeight>innerWidth&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});if(world)world.frog.wave=3;despierta();informa()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&aire)despierta()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&aire||e.key==='q'||e.key==='Q'){if(aire){aire=false;salta=true;calla();document.body.classList.remove('aire')}informa()}});
+document.fonts.ready.then(()=>{try{world=makeWorld($('#c'),()=>{});centra(0,.15);world.ctl.enabled=false;world.data(FSA);let l=0;const f=n=>{requestAnimationFrame(f);if(document.hidden||window.__stop){l=n;return}const dt=Math.min(.05,(n-l)/1000||.016);l=n;if(world.frog.talk){const a=boca();world.frog.amp=a==null?null:a}world.step(dt)};requestAnimationFrame(f)}catch(e){console.error(e);document.body.classList.add('no3d')}arranca();refresca();bucle()});
+window.__e={get world(){return world},cola,ir,get ahora(){return ahora},V,cod,tarjeta:tar,pregunta,sub,lugares,parecidos,responder};

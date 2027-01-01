@@ -95,7 +95,7 @@ export function makeFrog(){
  let blink=2,look=[0,0],lookT=[0,0],nextLook=1,mouth=.35;
  const api={g:R,talk:0,wave:3,croak:0,mood:1,ani:'feliz',get umb(){return um},
   update(dt,t){ // boca
-   const A=api.ani,hot=A==='calorazo',wet=A==='lluvia'||A==='tormenta';const w=api.talk?(.2+.8*Math.abs(Math.sin(t*9.3)*Math.sin(t*5.1+1))):hot?.5+.28*Math.sin(t*11):A==='frio'?.12+.1*Math.abs(Math.sin(t*30)):A==='sueno'?.1+.05*Math.sin(t*1.5):(PO[pN]&&PO[pN].m!=null?PO[pN].m:.42)*api.mood;mouth+=(w-mouth)*Math.min(1,dt*18);jawP.rotation.x=.04+mouth*.46;
+   const A=api.ani,hot=A==='calorazo',wet=A==='lluvia'||A==='tormenta';const w=api.talk&&api.amp!=null?api.amp:api.talk?(.2+.8*Math.abs(Math.sin(t*9.3)*Math.sin(t*5.1+1))):hot?.5+.28*Math.sin(t*11):A==='frio'?.12+.1*Math.abs(Math.sin(t*30)):A==='sueno'?.1+.05*Math.sin(t*1.5):(PO[pN]&&PO[pN].m!=null?PO[pN].m:.42)*api.mood;mouth+=(w-mouth)*Math.min(1,dt*18);jawP.rotation.x=.04+mouth*.46;
    const br=Math.sin(t*1.9);body.scale.set(1+br*.012,1+br*.01,1+br*.018);head.position.y=1.92+br*.014;head.rotation.z=Math.sin(t*.7)*.045+(api.talk?Math.sin(t*2.6)*.03:0);head.rotation.x=(api.talk?Math.sin(t*3.7)*.035:0)-.03;head.rotation.y=Math.sin(t*.43)*.1;
    api.croak=Math.max(0,api.croak-dt);const cr=api.croak>0?Math.abs(Math.sin(api.croak*7)):0;sac.scale.set(.42+cr*.36,.36+cr*.32,.36+cr*.36);
    blink-=dt;if(blink<-.16)blink=1.6+Math.random()*3.5;const b=blink<0?Math.sin(-blink/.16*Math.PI):0;const hap=Math.max(.12*(1-api.mood),{calor:.16,calorazo:.36,sueno:.72,viento:.3,niebla:.28}[A]||0);lids.forEach(l=>l.rotation.x=-1.05+(b+hap)*1.6);

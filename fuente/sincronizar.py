@@ -16,4 +16,7 @@ cambia('data.js',[
   "const APP=['https://arielcoceres77.github.io/kururu/inundacion.json','https://raw.githubusercontent.com/ArielCoceres77/kururu/main/inundacion.json'];status.informe='espera';\nexport async function loadInf(){let ok=false;for(const u of APP){try{const j=await get(u+'?t='+Date.now(),9000);if(j&&j.barrios){ok=true;if(fi(j)>=fi(INF))INF=j;break}}catch(e){}}status.informe=ok?'ok':'error';aplicaInf()}"),
  ("const LS='kururu1'","const LS='kururu_hd1'"),
 ])
+cambia('frog.js',[ # la boca sigue el volumen real de la voz
+ ("const w=api.talk?(.2+","const w=api.talk&&api.amp!=null?api.amp:api.talk?(.2+"),
+])
 print('núcleo listo:',len(F),'archivos')
