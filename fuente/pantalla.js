@@ -1,6 +1,6 @@
 import{LOC,FSA,COTAS,INF,ST,lvl,noof,fm,norm,reciente,actualizar,estadoDatos,frasesDe,tema,invita,TEMAS,responder,nombre,feo,paraVoz}from'./cerebro.js';
-import{V,habla,ahorrar,croa,calla,audio,boca}from'./agente.js';import{makeWorld}from'./nucleo/world.js';import{Peer}from'peerjs';import qrcode from'qrcode-generator';import{abrir}from'./relevo.js';
-const $=q=>document.querySelector(q),espera=ms=>new Promise(r=>setTimeout(r,ms)),lee=(k,d)=>{try{return JSON.parse(localStorage.getItem('khd_'+k))??d}catch(e){return d}},guarda=(k,v)=>{try{localStorage.setItem('khd_'+k,JSON.stringify(v))}catch(e){}};
+import{V,habla,ahorrar,croa,calla,audio,boca,cuidaAudio,reviveVoz}from'./agente.js';import{espera,luego,cada,para}from'./reloj.js';import{makeWorld}from'./nucleo/world.js';import{Peer}from'peerjs';import qrcode from'qrcode-generator';import{abrir}from'./relevo.js';
+const $=q=>document.querySelector(q),lee=(k,d)=>{try{return JSON.parse(localStorage.getItem('khd_'+k))??d}catch(e){return d}},guarda=(k,v)=>{try{localStorage.setItem('khd_'+k,JSON.stringify(v))}catch(e){}};
 let world=null,aire=false,salta=false,ahora=null,auto=false,ahorro=!!lee('ahorro',false),kt=0,nid=1;const cola=[];
 ahorrar(ahorro);
 const AUTO=['resumen','rio','barrios','ciudad','localidades','cuidados'];
@@ -21,33 +21,41 @@ async function ir(e){if(!world||!e)return;const k=e.v+(e.i??e.n??'');if(k===clav
   else{await cierra();w.casa();centra(0,.15);w.go('hero');await espera(500);abre();await espera(900)}}catch(x){console.error(x);abre()}}
 // ---------- hablar ----------
 const trozos=t=>{const o=[];let c='';for(const w of t.split(' ')){if(c&&(c+' '+w).length>78||c.length>44&&/[,:;.!?]$/.test(c)){o.push(c);c=w}else c=c?c+' '+w:w}if(c.length<14&&o.length)o[o.length-1]+=' '+c;else o.push(c);return o};
-let tsub=[];function subtitula(t,src){tsub.forEach(clearTimeout);const L=trozos(t.replace(/\[[^\]]*\]/g,'').trim());let a=0;tsub=L.map(x=>{const id=setTimeout(()=>sub(x,src),a*66);a+=x.length+(/[.!?]$/.test(x)?7:3);return id})}
+let tsub=[];function subtitula(t,src){tsub.forEach(para);const L=trozos(t.replace(/\[[^\]]*\]/g,'').trim());let a=0;tsub=L.map(x=>{const id=luego(()=>sub(x,src),a*66);a+=x.length+(/[.!?]$/.test(x)?7:3);return id})}
 async function toca(it){ahora=it;salta=false;informa();pregunta(it);const t=$('#tema');pon(t,it.titulo||'');t.classList.toggle('on',!!it.titulo);const F=world&&world.frog;
  for(const s of ahorro&&it.app||it.segs){if(salta)break;tar(s.tar);if(F){F.mood=s.mood==='grave'?.35:s.mood==='duda'?.6:1}const viaja=ir(s.esc);if(!s.esc||clave==='hero'){const ms=croa(s.mood);if(F)F.croak=ms/1000}
   const M=it.textual||s.literal?{tipo:'TEXTUAL',datos:s.txt}:it.q?{tipo:'PREGUNTA',quien:it.user,q:it.q,datos:s.txt}:{tipo:'TEMA',q:it.titulo||'presentación',datos:s.txt};
-  await Promise.all([viaja,habla(M,(x,f)=>{if(F)F.talk=1;it.dicho=x;subtitula(f||x,s.src);informa()})]);tsub.forEach(clearTimeout);if(F){F.talk=0;F.amp=null;F.mood=1}sub('');await espera(250)}
+  await Promise.all([viaja,habla(M,(x,f)=>{if(F)F.talk=1;it.dicho=x;subtitula(f||x,s.src);informa()})]);tsub.forEach(para);if(F){F.talk=0;F.amp=null;F.mood=1}sub('');await espera(250)}
  ahora=null;informa();if(!cola.length)await espera(it.q?1200:200);pregunta(null);t.classList.remove('on');if(!cola.length)tar(null)}
-let sigue=0;async function bucle(){for(;;){await espera(120);if(!aire)continue;if(cola.length){await toca(cola.shift());sigue=Date.now()+8000;continue}if(!auto||Date.now()<sigue)continue;await ponTema(AUTO[kt++%AUTO.length],1);if(!cola.length)sigue=Date.now()+1500}}
+let sigue=0;async function bucle(){for(;;){await espera(120);if(!aire)continue;if(cola.length){const it=cola.shift();try{await toca(it)}catch(e){console.error(e);ahora=null;pregunta(null);tar(null);sub('');informa()}sigue=Date.now()+8000;continue}if(!auto||Date.now()<sigue)continue;await ponTema(AUTO[kt++%AUTO.length],1);if(!cola.length)sigue=Date.now()+1500}}
 async function ponTema(id,delAuto){const t=TEMAS.find(x=>x.id===id);if(!t)return;try{const S=await tema(id);if(S.length&&!(delAuto&&(!auto||cola.length)))cola.push({id:nid++,titulo:/presenta|despedida/.test(id)?'':t.n,segs:S.slice(0,2)})}catch(e){console.error(e)}informa()}
 // ---------- control remoto, igual que en el acto ----------
 let cod=lee('cod','');if(!/^[a-z0-9]{6}$/.test(cod)){const A='abcdefghjkmnpqrstuvwxyz23456789';cod=[...crypto.getRandomValues(new Uint8Array(6))].map(x=>A[x%A.length]).join('');guarda('cod',cod)}
 const loc=new URLSearchParams(location.search).get('peer'),OP=loc&&/^\d+$/.test(loc)?{host:'localhost',port:+loc,path:'/',debug:0}:{debug:0},urlC=new URL('control.html',location.href.split(/[?#]/)[0]).href;
 {const q=qrcode(0,'M');q.addData(urlC+'#'+cod);q.make();$('#qr').innerHTML=q.createSvgTag({cellSize:6,margin:2,scalable:true});pon($('#cod'),cod.toUpperCase());pon($('#urlc'),urlC.replace('https://',''))}
-let peer,conns=[];const red=t=>pon($('#red'),t);
-const suma=c=>{if(!conns.includes(c))conns.push(c);red('✓ Control conectado');document.body.classList.add('ctl');c.send(JSON.stringify({type:'lugares',L:lugares(),T:TEMAS.map(t=>({id:t.id,n:t.n}))}));informa()};
-const resta=c=>{conns=conns.filter(x=>x!==c);document.body.classList.toggle('ctl',!!conns.length);if(!conns.length)red('El control se desconectó. Vuelve solo.')};
-// segundo camino: el control aparece acá cuando manda algo
-const rl={open:false,send:t=>rl.canal&&rl.canal.enviar({d:t})};
-abrir(cod,'pantalla',m=>{rl.visto=Date.now();let d;try{d=JSON.parse(m.d)}catch(e){return}if(!rl.open||d.c==='hello'){rl.open=true;suma(rl)}if(d.c==='adios'){rl.open=false;return resta(rl)}if(d.c!=='ping')orden(d,rl)}).then(c=>{rl.canal=c}).catch(()=>{});
-setInterval(()=>{if(rl.open&&Date.now()-rl.visto>25000){rl.open=false;resta(rl)}},5000);
-function arranca(){red(navigator.onLine?'Conectando…':'Sin internet');peer=new Peer('kururuhd-'+cod,OP);
- peer.on('open',()=>red(conns.length?'✓ Control conectado':'Listo. Abrí el control y conectalo.'));
- peer.on('connection',c=>{c.on('open',()=>suma(c));c.on('data',d=>{try{orden(typeof d==='string'?JSON.parse(d):d,c)}catch(e){console.error(e)}});const f=()=>resta(c);c.on('close',f);c.on('error',f)});
- peer.on('disconnected',()=>setTimeout(()=>{try{peer.destroyed||peer.reconnect()}catch(e){}},2000));
- peer.on('error',e=>{const t=e&&e.type;if(t==='unavailable-id'||t==='network'||t==='server-error'||t==='socket-error'||t==='socket-closed'){red('Reconectando…');try{peer.destroy()}catch(x){}setTimeout(arranca,4000)}})}
-const manda=o=>{const s=JSON.stringify(o);conns.forEach(c=>c.open&&c.send(s))};
-function informa(){const d=estadoDatos();manda({type:'state',s:{aire,auto,ahorro,ahora:ahora&&{user:ahora.user,q:ahora.q,t:ahora.titulo,dicho:ahora.dicho||''},cola:cola.map(c=>({id:c.id,t:(c.user?c.user+': ':'')+(c.q||c.titulo||'Texto tuyo')})),voz:V.estado,datos:`Informe ${d.inf} · Río ${d.rio} m`}})}
-setInterval(informa,3000);
+const red=t=>pon($('#red'),t);
+// La pantalla atiende por dos caminos a la vez: directo (PeerJS) y por relevo cifrado. Cada orden trae un número: se contesta siempre y se cumple una sola vez.
+let peer=null,tp=0,armado=0,conns=[],rel=null,relV=0;const hechas=new Set,LUG=()=>JSON.stringify({type:'lugares',L:lugares(),T:TEMAS.map(t=>({id:t.id,n:t.n}))});
+const rl={open:true,send:t=>rel&&rel.enviar({d:t})},viva=c=>c.open&&Date.now()-c.visto<12000,hay=()=>conns.some(viva)||Date.now()-relV<15000;
+const manda=o=>{const s=JSON.stringify(o),D=conns.filter(viva);D.forEach(c=>{try{c.send(s)}catch(e){}});if(!D.length&&Date.now()-relV<25000)rl.send(s)};
+function recibe(t,c){let d;try{d=typeof t==='string'?JSON.parse(t):t}catch(e){return}c===rl?relV=Date.now():c.visto=Date.now();pinta();const r=o=>{try{c.send(JSON.stringify(o))}catch(e){}};
+ if(d.c==='hello'){c.send(LUG());r(estado());return}if(d.c==='ping'){if(c===rl||d.p)r({type:'pong'});return}
+ if(d.i){r({type:'ok',i:d.i});if(hechas.has(d.i))return;hechas.add(d.i);if(hechas.size>300)hechas.delete(hechas.values().next().value)}
+ if(!aire&&d.c!=='fin'&&d.c!=='ahorro'&&d.c!=='quitar')alAire(true);orden(d,c).catch(e=>console.error(e))}
+const pinta=()=>{const h=hay();document.body.classList.toggle('ctl',h);red(h?'✓ Control conectado':!navigator.onLine?'Sin internet':peer&&peer.open||rel?'Listo. Abrí el control y conectalo.':'Conectando…')};
+function arranca(){para(tp);armado=Date.now();try{peer&&peer.destroy()}catch(e){}conns=[];const p=peer=new Peer('kururuhd-'+cod,OP),otra=ms=>{if(peer===p){para(tp);tp=luego(()=>peer===p&&arranca(),ms)}};
+ p.on('open',pinta);p.on('connection',c=>{c.visto=Date.now();c.on('open',()=>{conns.push(c);recibe('{"c":"hello"}',c)});c.on('data',d=>recibe(d,c));const f=()=>{conns=conns.filter(x=>x!==c);pinta()};c.on('close',f);c.on('error',f)});
+ p.on('disconnected',()=>luego(()=>{try{peer===p&&!p.destroyed&&p.disconnected&&p.reconnect()}catch(e){otra(1500)}},1000));
+ p.on('error',e=>{const t=e&&e.type;if(/unavailable-id|network|server-error|socket/.test(t||''))otra(t==='unavailable-id'?5000:3000)})}
+let relN=0;async function abreRel(){const n=++relN;try{rel&&rel.cerrar()}catch(e){}rel=null;try{const r=await abrir(cod,'pantalla',m=>n===relN&&recibe(m.d,rl));if(n!==relN)return r.cerrar();rel=r;pinta()}catch(e){}}
+// Al volver de TikTok (u otra aplicación) se rehace lo que el sistema haya cortado.
+let fuera=0,mira=Date.now();function vuelve(ms){if(ms<2500)return;audio();reviveVoz();if(!conns.some(c=>c.open&&Date.now()-c.visto<5000))arranca();if(Date.now()-relV>5000||ms>10000)abreRel();refresca();despierta();revisa3d();informa()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){fuera=Date.now();informa()}else vuelve(Date.now()-(fuera||Date.now()))});
+addEventListener('pageshow',e=>{if(e.persisted)vuelve(9999)});addEventListener('online',()=>vuelve(9999));
+cada(()=>{const t=Date.now(),salto=t-mira;mira=t;if(salto>6000)return vuelve(salto);if(aire)cuidaAudio();$('#son').classList.toggle('on',aire&&V.mudo&&!ahorro);pinta();if(!conns.some(viva)&&t-armado>(peer&&peer.open&&!peer.disconnected?90000:15000))arranca()},1500);
+const estado=()=>{const d=estadoDatos();return{type:'state',s:{aire,auto,ahorro,tapada:document.hidden,mudo:aire&&!ahorro&&V.mudo,ahora:ahora&&{user:ahora.user,q:ahora.q,t:ahora.titulo,dicho:ahora.dicho||''},cola:cola.map(c=>({id:c.id,t:(c.user?c.user+': ':'')+(c.q||c.titulo||'Texto tuyo')})),voz:V.estado,datos:`Informe ${d.inf} · Río ${d.rio} m`}}};
+function informa(){manda(estado())}
+cada(informa,2500);
 const corto=n=>n.replace(/ \(.*/,'');
 function lugares(){const B=INF.barrios.map(b=>({n:corto(b.n),e:b.c==='agua'&&b.f?reciente(b.f)?2:1:0})),y=new Set(B.map(b=>norm(b.n)));for(const c of COTAS)if(!y.has(norm(c[0]))){y.add(norm(c[0]));B.push({n:c[0],e:0})}return{b:B.sort((a,b)=>b.e-a.e||a.n.localeCompare(b.n,'es')),l:LOC.map(l=>({n:l.n,e:INF.lugares.some(x=>x.n===l.n&&reciente(x.f))?2:0}))}}
 const dist=(a,b)=>{let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let k=1;k<=b.length;k++)c[k]=Math.min(p[k]+1,c[k-1]+1,p[k-1]+(a[i-1]!==b[k-1]));p=c}return p[b.length]};
@@ -59,15 +67,26 @@ async function orden(m,c){const avisa=(t,mal)=>c.open&&c.send(JSON.stringify({ty
   const raro=r.tipo==='nada'&&r.aviso,it={id:nid++,user:u,q:feo(q)?'':q,app:raro&&/\b(robot|inteligencia artificial|ia|de verdad|sos real|persona real|humano|quien sos|quien te (hizo|creo))\b/.test(norm(q))?[{...r.segs[0],txt:'Soy Kururú, un personaje hecho con inteligencia artificial. Me creó el profesor Ariel Cóceres, de El Colorado. Preguntame por el río, por el tiempo o por tu barrio.'}]:r.segs,segs:(raro?[{txt:'',src:'',mood:'ok',esc:null,tar:null}]:r.segs).map(s=>({...s,literal:r.tipo==='ayuda'}))};if(r.tipo==='ayuda'){cola.unshift(it);avisa('Parece un pedido de ayuda. Avisale también por privado: 911 o 103.',true)}else{cola.push(it);avisa('Kururú ya la tiene')}
   if(ahora&&!ahora.q&&!ahora.textual){salta=true;calla()}informa()}
  else if(m.c==='txt'){const t=String(m.t||'').trim().slice(0,1500);if(t){cola.push({id:nid++,textual:true,segs:[{txt:t,src:'',mood:'ok',esc:null,tar:null}]});avisa('Kururú ya lo tiene');informa()}}
- else if(m.c==='tema'){await ponTema(m.id);avisa('Va el tema')}
+ else if(m.c==='tema'){await ponTema(m.id);if(ahora&&!ahora.q&&!ahora.textual){salta=true;calla()}avisa('Va el tema')}
+ else if(m.c==='fin'){aire=false;auto=false;cola.length=0;salta=true;calla();guarda('aire',0);document.body.classList.remove('aire');informa()}
  else if(m.c==='cortar'){salta=true;calla()}else if(m.c==='auto'){auto=!auto;sigue=0;if(!auto&&ahora&&!ahora.q&&!ahora.textual&&!cola.length){salta=true;calla()}informa()}
  else if(m.c==='ahorro'){ahorro=!!m.v;guarda('ahorro',ahorro);if(ahorro&&ahora){cola.unshift(ahora);salta=true;calla()}ahorrar(ahorro);avisa(ahorro?'Modo ahorrar: habla como la app original':'Volvió el humano digital');informa()}
  else if(m.c==='quitar'){const k=cola.findIndex(x=>x.id===m.id);if(k>=0)cola.splice(k,1);informa()}}
-const refresca=()=>actualizar().then(()=>{if(world&&!ahora&&clave==='hero')world.data(FSA);manda({type:'lugares',L:lugares(),T:TEMAS.map(t=>({id:t.id,n:t.n}))});informa()});setInterval(refresca,6e5);
+const refresca=()=>actualizar().then(()=>{if(world&&!ahora&&clave==='hero')world.data(FSA);manda(JSON.parse(LUG()));informa()}).catch(()=>{});cada(refresca,6e5);
 // ---------- arranque ----------
 const despierta=()=>navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{});
-$('#ir').onclick=()=>{audio();try{speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(' '),{volume:0}))}catch(e){}document.body.classList.add('aire');aire=true;if(top===self&&innerHeight>innerWidth&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});if(world)world.frog.wave=3;despierta();informa()};
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&aire)despierta()});
-addEventListener('keydown',e=>{if(e.key==='Escape'&&aire||e.key==='q'||e.key==='Q'){if(aire){aire=false;salta=true;calla();document.body.classList.remove('aire')}informa()}});
-document.fonts.ready.then(()=>{try{world=makeWorld($('#c'),()=>{});centra(0,.15);world.ctl.enabled=false;world.data(FSA);let l=0;const f=n=>{requestAnimationFrame(f);if(document.hidden||window.__stop){l=n;return}const dt=Math.min(.05,(n-l)/1000||.016);l=n;if(world.frog.talk){const a=boca();world.frog.amp=a==null?null:a}world.step(dt)};requestAnimationFrame(f)}catch(e){console.error(e);document.body.classList.add('no3d')}arranca();refresca();bucle()});
-window.__e={get world(){return world},cola,ir,get ahora(){return ahora},V,cod,tarjeta:tar,pregunta,sub,lugares,parecidos,responder};
+const completa=()=>{if(top===self&&innerHeight>innerWidth&&!document.fullscreenElement&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{})};
+// «al aire» queda guardado 4 horas: si el teléfono recarga la página en pleno vivo, vuelve sola y no muestra el código
+function alAire(solo){aire=true;guarda('aire',Date.now());document.body.classList.add('aire');if(!solo){audio();try{speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(' '),{volume:0}))}catch(e){}completa()}if(world)world.frog.wave=3;despierta();informa()}
+$('#ir').onclick=()=>alAire();if(Date.now()-lee('aire',0)<144e5)alAire(true);
+cada(()=>{if(aire)guarda('aire',Date.now())},60000);
+addEventListener('keydown',e=>{if((e.key==='q'||e.key==='Q')&&aire)orden({c:'fin'},rl)});
+// un toque en cualquier parte devuelve el sonido y la pantalla completa
+addEventListener('pointerdown',()=>{if(!aire)return;audio();V.mudo=false;$('#son').classList.remove('on');completa()});
+function arma3d(){try{world=makeWorld($('#c'),()=>{});centra(0,.15);world.ctl.enabled=false;world.data(FSA);clave='hero';document.body.classList.remove('no3d')}catch(e){console.error(e);world=null;document.body.classList.add('no3d')}}
+// si el teléfono le saca la placa de video a la página, se arma el sapo de nuevo
+let roto=0;const oye3d=()=>$('#c').addEventListener('webglcontextlost',e=>{e.preventDefault();roto=Date.now();luego(revisa3d,1200)},{once:true});
+function revisa3d(){if(!roto||document.hidden)return;roto=0;const v=$('#c'),c=document.createElement('canvas');c.id='c';v.replaceWith(c);iris.classList.remove('c');arma3d();oye3d()}
+let l=0;const f=n=>{requestAnimationFrame(f);if(!world||roto||document.hidden||window.__stop){l=n;return}if(n-l<30)return;const dt=Math.min(.05,(n-l)/1000||.016);l=n;if(world.frog.talk){const a=boca();world.frog.amp=a==null?null:a}try{world.step(dt)}catch(e){roto=1;luego(revisa3d,1000)}};
+document.fonts.ready.then(()=>{arma3d();oye3d();requestAnimationFrame(f)});arranca();abreRel();refresca();bucle();
+window.__e={get conns(){return conns},get peer(){return peer},vuelve,get aire(){return aire},get world(){return world},cola,ir,get ahora(){return ahora},V,cod,tarjeta:tar,pregunta,sub,lugares,parecidos,responder};

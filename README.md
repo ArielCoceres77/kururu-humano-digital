@@ -44,3 +44,7 @@ python3 build.py
 ## Modo ahorrar
 
 El botón **Modo ahorrar** del control apaga el agente de ElevenLabs. Kururú contesta con las respuestas de la aplicación original y la voz en español del navegador, sin gastar créditos. El botón queda como lo dejaste aunque recargues la pantalla. Para que se escuche, la computadora de la pantalla tiene que tener una voz en español instalada; si no tiene, van solo los subtítulos y el control lo avisa.
+
+## Durante el vivo
+
+La ventana de Kururú tiene que quedar a la vista: si otra ventana la tapa, o si en el teléfono se pasa a otra aplicación, el sistema la frena. Al volver se reconecta sola, sigue al aire y cumple la orden pendiente. El control repite cada orden hasta que la pantalla confirma que la recibió, y avisa si no contesta, si quedó tapada o si se quedó sin sonido (se arregla con un toque en la pantalla). Para volver a ver el código: «Salir del aire y mostrar el código», al final del control.
